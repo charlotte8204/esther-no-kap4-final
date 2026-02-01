@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sida 28: Hur bränsleceller fungerar - Esther</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Verdana, Geneva, sans-serif; font-size: 18px; line-height: 1.8; background: linear-gradient(135deg, #f5f0ff 0%, #e8f5e9 100%); min-height: 100vh; color: #2d3436; }
+        .layout { display: flex; min-height: 100vh; }
+        .sidebar { width: 220px; background: white; padding: 20px; box-shadow: 2px 0 10px rgba(0,0,0,0.05); position: fixed; height: 100vh; overflow-y: auto; }
+        .sidebar h3 { color: #6c5ce7; font-size: 16px; margin-bottom: 15px; }
+        .nav-link { display: block; padding: 8px 12px; margin-bottom: 4px; border-radius: 8px; text-decoration: none; color: #636e72; font-size: 14px; }
+        .nav-link:hover { background: #f0f0f0; }
+        .nav-link.current { background: #e8f5e9; color: #00695c; font-weight: bold; }
+        .nav-link.completed::before { content: "✓ "; color: #27ae60; }
+        .main { flex: 1; margin-left: 220px; padding: 30px; max-width: 800px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-bottom: 15px; border-bottom: 2px solid #eee; }
+        .progress-indicator { font-size: 14px; color: #888; }
+        .top-right { display: flex; gap: 15px; align-items: center; }
+        .points-display { background: linear-gradient(135deg, #ffeaa7, #fdcb6e); padding: 8px 16px; border-radius: 20px; font-weight: bold; color: #856404; }
+        .pause-btn { background: #dfe6e9; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; color: #636e72; }
+        .content-card { background: white; border-radius: 20px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .page-title { color: #6c5ce7; font-size: 24px; margin-bottom: 20px; }
+        .process-steps { display: flex; flex-direction: column; gap: 15px; margin: 25px 0; }
+        .step { display: flex; align-items: center; gap: 15px; background: #f8f9fa; padding: 15px 20px; border-radius: 12px; }
+        .step-number { width: 40px; height: 40px; background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; }
+        .step-arrow { text-align: center; font-size: 24px; color: #6c5ce7; }
+        .fact-box { background: #d4edda; border-radius: 12px; padding: 15px 20px; margin: 15px 0; }
+        .fact-box strong { color: #155724; }
+        .formula-box { background: #e8f4fd; border: 2px solid #74b9ff; border-radius: 16px; padding: 20px; margin: 20px 0; text-align: center; }
+        .formula-box h4 { color: #0984e3; margin-bottom: 10px; }
+        .formula { font-size: 20px; font-weight: bold; color: #2d3436; }
+        .task-section { background: #f8f9fa; border-radius: 16px; padding: 25px; margin-top: 30px; }
+        .task-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .task-title { font-size: 18px; color: #2d3436; }
+        .task-level { font-size: 12px; padding: 4px 10px; border-radius: 10px; background: #a29bfe; color: white; }
+        .order-container { display: flex; flex-direction: column; gap: 10px; }
+        .order-item { display: flex; align-items: center; gap: 15px; background: white; padding: 12px 15px; border-radius: 10px; border: 2px solid #ddd; cursor: grab; }
+        .order-item:active { cursor: grabbing; }
+        .order-item.dragging { opacity: 0.5; }
+        .order-number { width: 30px; height: 30px; background: #dfe6e9; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #636e72; }
+        .order-item.correct { border-color: #27ae60; background: #d4edda; }
+        .order-item.correct .order-number { background: #27ae60; color: white; }
+        .check-btn { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: white; border: none; padding: 12px 30px; border-radius: 20px; font-size: 16px; cursor: pointer; margin-top: 15px; }
+        .check-btn:disabled { background: #ddd; cursor: not-allowed; }
+        .feedback { margin-top: 15px; padding: 15px; border-radius: 10px; display: none; }
+        .feedback.show { display: block; }
+        .feedback.correct { background: #d4edda; color: #155724; }
+        .feedback.incorrect { background: #fff3cd; color: #856404; }
+        .success-message { text-align: center; padding: 20px; display: none; }
+        .success-message.show { display: block; }
+        .success-message h3 { color: #27ae60; margin-bottom: 10px; }
+        .points-earned { color: #f39c12; font-weight: bold; font-size: 18px; }
+        .nav-buttons { display: flex; justify-content: space-between; margin-top: 30px; }
+        .nav-btn { padding: 15px 30px; border-radius: 25px; text-decoration: none; font-size: 16px; }
+        .nav-btn.prev { background: #dfe6e9; color: #636e72; }
+        .nav-btn.next { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: white; font-weight: bold; }
+        .nav-btn.next.locked { background: #ddd; color: #999; pointer-events: none; }
+        .skip-btn { background: transparent; border: 2px solid #ddd; padding: 15px 25px; border-radius: 25px; color: #888; cursor: pointer; font-size: 14px; }
+        .pause-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .pause-modal.show { display: flex; }
+        .pause-content { background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 400px; }
+        .continue-btn { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: white; border: none; padding: 15px 40px; border-radius: 25px; font-size: 18px; cursor: pointer; margin-top: 20px; }
+        .text-size-controls { position: fixed; bottom: 20px; right: 20px; display: flex; gap: 5px; }
+        .size-btn { width: 40px; height: 40px; border: 2px solid #ddd; border-radius: 50%; background: white; cursor: pointer; font-size: 16px; }
+        .sticky-sidebar { position: fixed; right: 20px; top: 50%; transform: translateY(-50%); width: 190px; z-index: 100; display: flex; flex-direction: column; gap: 15px; }
+        .sticky-note { border-radius: 5px; padding: 16px 14px; box-shadow: 3px 3px 10px rgba(0,0,0,0.1); position: relative; }
+        .sticky-note::before { content: ""; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 40px; height: 15px; border-radius: 2px; }
+        .sticky-note-yellow { background: #fffacd; transform: rotate(-2deg); }
+        .sticky-note-yellow::before { background: rgba(200, 180, 140, 0.6); }
+        .sticky-note-pink { background: #ffe4ec; transform: rotate(2deg); }
+        .sticky-note-pink::before { background: rgba(200, 150, 170, 0.6); }
+        .sticky-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+        .sticky-note-yellow .sticky-title { color: #7a6a4a; }
+        .sticky-note-pink .sticky-title { color: #7a4a5a; }
+        .sticky-list { list-style: none; font-size: 11px; line-height: 1.5; }
+        .sticky-note-yellow .sticky-list { color: #6a5a3a; }
+        .sticky-note-pink .sticky-list { color: #6a3a4a; }
+        .sticky-list li { padding: 3px 0; padding-left: 16px; position: relative; }
+        .sticky-color-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; position: absolute; left: 0; top: 7px; }
+        .sticky-note-pink .sticky-list li::before { content: "💡"; position: absolute; left: 0; font-size: 9px; }
+        @media (max-width: 1200px) { .sticky-sidebar { display: none; } }
+    </style>
+</head>
+<body>
+    <aside class="sticky-sidebar">
+        <div class="sticky-note sticky-note-yellow">
+            <div class="sticky-title">Färgkodning</div>
+            <ul class="sticky-list">
+                <li><span class="sticky-color-dot" style="background:#74b9ff"></span> Blå = Viktiga begrepp</li>
+                <li><span class="sticky-color-dot" style="background:#a8e6cf"></span> Grön = Fakta att komma ihåg</li>
+            </ul>
+        </div>
+        <div class="sticky-note sticky-note-pink">
+            <div class="sticky-title">Tips till Esther</div>
+            <ul class="sticky-list">
+                <li>Vatten → vätgas + syrgas</li>
+                <li>Vätgas + syrgas → el + vatten</li>
+            </ul>
+        </div>
+    </aside>
+
+    <div class="layout">
+        <nav class="sidebar">
+            <h3>Del 4: Framtidens bränslen</h3>
+            <a href="del4-sida23.html" class="nav-link">23. Jakten på framtiden</a>
+            <a href="del4-sida24.html" class="nav-link">24. Biobränslen</a>
+            <a href="del4-sida25.html" class="nav-link">25. Etanol och biogas</a>
+            <a href="del4-sida26.html" class="nav-link">26. Pellets</a>
+            <a href="del4-sida27.html" class="nav-link">27. Bränsleceller</a>
+            <a href="del4-sida28.html" class="nav-link current">28. Hur de fungerar</a>
+            <a href="del4-sida29.html" class="nav-link">29. Nya utmaningar</a>
+            <a href="del4-sida30.html" class="nav-link">30. Sammanfattning</a>
+            <a href="del4-sida31.html" class="nav-link">31. Finalen</a>
+            <div style="margin-top: 30px;">
+                <a href="index.html" class="nav-link" style="color: #6c5ce7;">← Tillbaka till start</a>
+            </div>
+        </nav>
+
+        <main class="main">
+            <div class="top-bar">
+                <div class="progress-indicator">Sida 28 av 31 • Del 4</div>
+                <div class="top-right">
+                    <div class="points-display">⭐ <span id="totalPoints">0</span> poäng</div>
+                    <button class="pause-btn" onclick="showPause()">Jag behöver en paus</button>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h1 class="page-title">Hur bränsleceller fungerar</h1>
+
+                <p>Låt oss titta på hur en bränslecell faktiskt fungerar, steg för steg:</p>
+
+                <div class="process-steps">
+                    <div class="step">
+                        <span class="step-number">1</span>
+                        <span>Man tar <strong>vatten</strong> och tillför energi</span>
+                    </div>
+                    <div class="step-arrow">↓</div>
+                    <div class="step">
+                        <span class="step-number">2</span>
+                        <span>Vattnet delas upp i <strong>vätgas</strong> och <strong>syrgas</strong></span>
+                    </div>
+                    <div class="step-arrow">↓</div>
+                    <div class="step">
+                        <span class="step-number">3</span>
+                        <span>Vätgasen fylls i <strong>bränslecellen</strong> (som ett batteri)</span>
+                    </div>
+                    <div class="step-arrow">↓</div>
+                    <div class="step">
+                        <span class="step-number">4</span>
+                        <span>I bränslecellen reagerar vätgas med syrgas → <strong>el-energi</strong></span>
+                    </div>
+                    <div class="step-arrow">↓</div>
+                    <div class="step">
+                        <span class="step-number">5</span>
+                        <span>El-energin driver bilen. Det enda som bildas är <strong>vatten</strong>!</span>
+                    </div>
+                </div>
+
+                <div class="formula-box">
+                    <h4>Det hela går runt i ett kretslopp:</h4>
+                    <p class="formula">Vatten → Vätgas + Syrgas → El-energi + Vatten</p>
+                </div>
+
+                <div class="fact-box">
+                    <strong>Kom ihåg:</strong> Atomerna i vattnet har bara omvandlats fram och tillbaka mellan olika former. Vattnet fanns redan i kretsloppet - så miljön påverkas inte!
+                </div>
+
+                <div class="task-section">
+                    <div class="task-header">
+                        <span class="task-title">Vad bildas i bränslecellen?</span>
+                        <span class="task-level">Nivå C</span>
+                    </div>
+
+                    <p style="margin-bottom: 15px;">Vad händer när vätgas reagerar med syrgas i bränslecellen?</p>
+
+                    <div class="quiz-options">
+                        <div class="quiz-option" onclick="selectAnswer(0)">Koldioxid och värme</div>
+                        <div class="quiz-option" onclick="selectAnswer(1)">El-energi och vatten</div>
+                        <div class="quiz-option" onclick="selectAnswer(2)">Biogas och syre</div>
+                    </div>
+
+                    <div class="feedback" id="feedback"></div>
+
+                    <div class="success-message" id="success">
+                        <h3>Rätt!</h3>
+                        <p class="points-earned">+10 poäng</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <a href="del4-sida27.html" class="nav-btn prev">← Föregående</a>
+                <button class="skip-btn" onclick="skipPage()">Hoppa över</button>
+                <a href="del4-sida29.html" class="nav-btn next locked" id="nextBtn">Nästa →</a>
+            </div>
+        </main>
+    </div>
+
+    <div class="pause-modal" id="pauseModal">
+        <div class="pause-content">
+            <h2>Paus!</h2>
+            <p>Bra jobbat! Ta en paus om du behöver.</p>
+            <button class="continue-btn" onclick="hidePause()">Fortsätt</button>
+        </div>
+    </div>
+
+    <div class="text-size-controls">
+        <button class="size-btn" onclick="changeSize(-2)">A-</button>
+        <button class="size-btn" onclick="changeSize(2)">A+</button>
+    </div>
+
+    <script>
+        const pageData = { pageId: 'del4-sida28.html', startTime: Date.now(), attempts: 0 };
+        const correctAnswer = 1;
+        let answered = false;
+
+        function loadPoints() {
+            const points = localStorage.getItem('esther-no-kap4-points');
+            document.getElementById('totalPoints').textContent = points ? points : '0';
+        }
+        loadPoints();
+
+        function selectAnswer(index) {
+            if (answered) return;
+            pageData.attempts++;
+
+            const options = document.querySelectorAll('.quiz-option');
+            options.forEach((opt, i) => {
+                opt.style.pointerEvents = 'none';
+                if (i === correctAnswer) opt.classList.add('correct');
+                if (i === index && i !== correctAnswer) opt.classList.add('wrong');
+            });
+
+            const feedback = document.getElementById('feedback');
+            if (index === correctAnswer) {
+                answered = true;
+                feedback.className = 'feedback show correct';
+                feedback.innerHTML = '<strong>Helt rätt!</strong> El-energi driver bilen och vatten är den enda "avgasen"!';
+                document.getElementById('success').classList.add('show');
+
+                const points = 10;
+                const currentPoints = parseInt(localStorage.getItem('esther-no-kap4-points') || '0');
+                localStorage.setItem('esther-no-kap4-points', currentPoints + points);
+                document.getElementById('totalPoints').textContent = currentPoints + points;
+
+                document.getElementById('nextBtn').classList.remove('locked');
+                markCompleted();
+            } else {
+                feedback.className = 'feedback show incorrect';
+                feedback.innerHTML = 'Inte riktigt. Titta på stegen ovan - vad bildas i steg 4 och 5?';
+                setTimeout(() => {
+                    options.forEach(opt => {
+                        opt.style.pointerEvents = 'auto';
+                        opt.classList.remove('wrong');
+                    });
+                    feedback.classList.remove('show');
+                }, 2000);
+            }
+        }
+
+        function skipPage() {
+            const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
+            progress[pageData.pageId] = 'skipped';
+            localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
+            window.location.href = 'del4-sida29.html';
+        }
+
+        function markCompleted() {
+            const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
+            progress[pageData.pageId] = 'completed';
+            localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
+        }
+
+        function showPause() { document.getElementById('pauseModal').classList.add('show'); }
+        function hidePause() { document.getElementById('pauseModal').classList.remove('show'); }
+        function changeSize(delta) { document.body.style.fontSize = (parseInt(window.getComputedStyle(document.body).fontSize) + delta) + 'px'; }
+
+        function updateSidebar() {
+            const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
+            document.querySelectorAll('.nav-link').forEach(link => {
+                if (progress[link.getAttribute('href')] === 'completed') link.classList.add('completed');
+            });
+        }
+        updateSidebar();
+
+        const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
+        if (progress[pageData.pageId] === 'completed') {
+            document.getElementById('nextBtn').classList.remove('locked');
+        }
+    </script>
+</body>
+</html>
