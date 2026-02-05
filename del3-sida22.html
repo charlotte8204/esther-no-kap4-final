@@ -376,7 +376,44 @@
     </div>
 
     <script>
-        const pageData = { pageId: 'del3-sida22.html', startTime: Date.now() };
+        const pageData = {
+            pageId: 'del3-sida22.html',
+            startTime: Date.now(),
+            hintsUsed: 0,
+            hintClickTimes: [],
+            attempts: 0,
+            answersGiven: [],
+            skipped: false,
+            pointsEarned: 0,
+            revisited: false
+        };
+
+        // Kolla om eleven återvänder till sidan
+        (function checkRevisited() {
+            const stats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            if (stats[pageData.pageId]) {
+                pageData.revisited = true;
+                pageData.startTime = Date.now();
+            }
+        })();
+
+        // Spara detaljerad statistik
+        function savePageStats() {
+            pageData.timeSpent = Date.now() - pageData.startTime;
+            const allStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            allStats[pageData.pageId] = {
+                timeSpent: pageData.timeSpent,
+                hintsUsed: pageData.hintsUsed,
+                hintClickTimes: pageData.hintClickTimes,
+                attempts: pageData.attempts,
+                answersGiven: pageData.answersGiven,
+                pointsEarned: pageData.pointsEarned,
+                skipped: pageData.skipped,
+                revisited: pageData.revisited,
+                completedAt: new Date().toISOString()
+            };
+            localStorage.setItem('esther-no-kap4-pageStats', JSON.stringify(allStats));
+        }
 
         function loadPoints() {
             const points = localStorage.getItem('esther-no-kap4-points');
@@ -482,6 +519,7 @@
             const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
             progress[pageData.pageId] = 'completed';
             localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
+            savePageStats();
         }
         markCompleted();
 
@@ -494,6 +532,11 @@
             document.querySelectorAll('.nav-link').forEach(link => { if (progress[link.getAttribute('href')] === 'completed') link.classList.add('completed'); });
         }
         updateSidebar();
+
+        // Spara statistik när sidan lämnas
+        window.addEventListener('beforeunload', function() {
+            savePageStats();
+        });
     </script>
 </body>
 </html>

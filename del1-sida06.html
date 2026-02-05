@@ -476,9 +476,41 @@
         const pageData = {
             pageId: 'del1-sida06.html',
             startTime: Date.now(),
+            hintsUsed: 0,
+            hintClickTimes: [],
             attempts: 0,
-            hintsUsed: 0
+            answersGiven: [],
+            skipped: false,
+            pointsEarned: 0,
+            revisited: false
         };
+
+        // Kolla om eleven återvänder till sidan
+        (function checkRevisited() {
+            const stats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            if (stats[pageData.pageId]) {
+                pageData.revisited = true;
+                pageData.startTime = Date.now();
+            }
+        })();
+
+        // Spara detaljerad statistik
+        function savePageStats() {
+            pageData.timeSpent = Date.now() - pageData.startTime;
+            const allStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            allStats[pageData.pageId] = {
+                timeSpent: pageData.timeSpent,
+                hintsUsed: pageData.hintsUsed,
+                hintClickTimes: pageData.hintClickTimes,
+                attempts: pageData.attempts,
+                answersGiven: pageData.answersGiven,
+                pointsEarned: pageData.pointsEarned,
+                skipped: pageData.skipped,
+                revisited: pageData.revisited,
+                completedAt: new Date().toISOString()
+            };
+            localStorage.setItem('esther-no-kap4-pageStats', JSON.stringify(allStats));
+        }
 
         function loadPoints() {
             const points = localStorage.getItem('esther-no-kap4-points');
@@ -515,6 +547,7 @@
 
         function showHint(num) {
             pageData.hintsUsed = num;
+            pageData.hintClickTimes.push(Date.now() - pageData.startTime);
             document.getElementById('hint' + num).classList.add('show');
             if (num === 1) {
                 document.getElementById('hint2Btn').disabled = false;
@@ -523,17 +556,20 @@
 
         function checkAnswer() {
             pageData.attempts++;
-            const answer = document.getElementById('answer').value.toLowerCase();
+            const answer = document.getElementById('answer').value;
+            pageData.answersGiven.push(answer);
+            const answerLower = answer.toLowerCase();
             const feedback = document.getElementById('feedback');
 
             // Kolla att svaret innehåller nyckelord
-            const hasEnergi = answer.includes('energi');
-            const hasCellandning = answer.includes('cellandning') || answer.includes('celler');
-            const hasSyre = answer.includes('syre');
-            const hasEnoughWords = answer.split(/\s+/).length >= 5;
+            const hasEnergi = answerLower.includes('energi');
+            const hasCellandning = answerLower.includes('cellandning') || answerLower.includes('celler');
+            const hasSyre = answerLower.includes('syre');
+            const hasEnoughWords = answerLower.split(/\s+/).length >= 5;
 
             if (hasEnergi && (hasCellandning || hasSyre) && hasEnoughWords) {
                 let points = pageData.hintsUsed > 0 ? 5 : 10;
+                pageData.pointsEarned = points;
                 feedback.className = 'feedback correct';
                 feedback.innerHTML = '<strong>Bra jobbat!</strong> Du har förstått att syre behövs för cellandningen, som ger energi till musklerna. Kolatomer från druvsockret blir till koldioxid som du andas ut!';
 
@@ -544,9 +580,10 @@
                 localStorage.setItem('esther-no-kap4-points', currentPoints + points);
                 document.getElementById('totalPoints').textContent = currentPoints + points;
 
-                localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, document.getElementById('answer').value);
+                localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, answer);
                 document.getElementById('nextBtn').classList.remove('locked');
                 markCompleted();
+                savePageStats();
             } else {
                 feedback.className = 'feedback incorrect';
                 if (!hasEnoughWords) {
@@ -560,6 +597,8 @@
         }
 
         function skipPage() {
+            pageData.skipped = true;
+            savePageStats();
             const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
             progress[pageData.pageId] = 'skipped';
             localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
@@ -587,6 +626,12 @@
             });
         }
         updateSidebar();
+
+        // Spara statistik när sidan lämnas
+        window.addEventListener('beforeunload', function() {
+            if (pageData.attempts > 0 || pageData.skipped) return;
+            savePageStats();
+        });
     </script>
 </body>
 </html>

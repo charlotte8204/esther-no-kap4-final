@@ -62,6 +62,10 @@
         <h1>Statistik: Bränslen och klimat</h1>
         <p class="subtitle">Esther - NO Kapitel 4</p>
 
+        <div style="margin-bottom: 20px;">
+            <a href="esther-no-kap4-analys.html" style="display: inline-block; background: #6c5ce7; color: white; padding: 10px 20px; border-radius: 20px; text-decoration: none; font-size: 14px;">📊 Detaljerad analys (för pedagog/förälder)</a>
+        </div>
+
         <div class="stats-grid">
             <div class="stat-card points">
                 <div class="stat-value" id="totalPoints">0</div>
@@ -76,7 +80,7 @@
                 <div class="stat-label">Överhoppade</div>
             </div>
             <div class="stat-card">
-                <div class="stat-value" id="pendingCount">23</div>
+                <div class="stat-value" id="pendingCount">32</div>
                 <div class="stat-label">Kvar att göra</div>
             </div>
         </div>
@@ -90,7 +94,7 @@
                 </div>
                 <div class="progress-text">
                     <span id="progressPercent">0%</span>
-                    <span><span id="donePages">0</span> av 23 sidor</span>
+                    <span><span id="donePages">0</span> av 32 sidor</span>
                 </div>
             </div>
         </div>
@@ -108,6 +112,11 @@
         <div class="section">
             <h2>Del 3: Klimatpåverkan (sida 16-23)</h2>
             <div class="page-list" id="part3List"></div>
+        </div>
+
+        <div class="section">
+            <h2>Del 4: Framtidens bränslen (sida 24-32)</h2>
+            <div class="page-list" id="part4List"></div>
         </div>
 
         <div class="section">
@@ -159,7 +168,16 @@
             { id: 'del3-sida20.html', name: '20. Konsekvenser' },
             { id: 'del3-sida21.html', name: '21. Tar de slut?' },
             { id: 'del3-sida22.html', name: '22. Sammanfattning' },
-            { id: 'del3-sida23.html', name: '23. Reflektion' }
+            { id: 'del3-sida23.html', name: '23. Reflektion' },
+            { id: 'del4-sida23.html', name: '24. Jakten på framtiden' },
+            { id: 'del4-sida24.html', name: '25. Biobränslen' },
+            { id: 'del4-sida25.html', name: '26. Etanol och biogas' },
+            { id: 'del4-sida26.html', name: '27. Pellets' },
+            { id: 'del4-sida27.html', name: '28. Bränsleceller' },
+            { id: 'del4-sida28.html', name: '29. Hur de fungerar' },
+            { id: 'del4-sida29.html', name: '30. Nya utmaningar' },
+            { id: 'del4-sida30.html', name: '31. Sammanfattning' },
+            { id: 'del4-sida31.html', name: '32. Finalen' }
         ];
 
         function loadStats() {
@@ -174,8 +192,9 @@
                 else if (progress[page.id] === 'skipped') skipped++;
             });
 
-            const pending = 23 - completed - skipped;
-            const percent = Math.round((completed / 23) * 100);
+            const totalPages = 32;
+            const pending = totalPages - completed - skipped;
+            const percent = Math.round((completed / totalPages) * 100);
 
             document.getElementById('totalPoints').textContent = points;
             document.getElementById('completedCount').textContent = completed;
@@ -189,6 +208,7 @@
             renderPageList('part1List', allPages.slice(0, 9), progress);
             renderPageList('part2List', allPages.slice(9, 15), progress);
             renderPageList('part3List', allPages.slice(15, 23), progress);
+            renderPageList('part4List', allPages.slice(23, 32), progress);
 
             // Render reflections
             renderReflections();

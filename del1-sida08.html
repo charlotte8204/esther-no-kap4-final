@@ -360,8 +360,41 @@
         const pageData = {
             pageId: 'del1-sida08.html',
             startTime: Date.now(),
-            attempts: 0
+            hintsUsed: 0,
+            hintClickTimes: [],
+            attempts: 0,
+            answersGiven: [],
+            skipped: false,
+            pointsEarned: 0,
+            revisited: false
         };
+
+        // Kolla om eleven återvänder till sidan
+        (function checkRevisited() {
+            const stats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            if (stats[pageData.pageId]) {
+                pageData.revisited = true;
+                pageData.startTime = Date.now();
+            }
+        })();
+
+        // Spara detaljerad statistik
+        function savePageStats() {
+            pageData.timeSpent = Date.now() - pageData.startTime;
+            const allStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            allStats[pageData.pageId] = {
+                timeSpent: pageData.timeSpent,
+                hintsUsed: pageData.hintsUsed,
+                hintClickTimes: pageData.hintClickTimes,
+                attempts: pageData.attempts,
+                answersGiven: pageData.answersGiven,
+                pointsEarned: pageData.pointsEarned,
+                skipped: pageData.skipped,
+                revisited: pageData.revisited,
+                completedAt: new Date().toISOString()
+            };
+            localStorage.setItem('esther-no-kap4-pageStats', JSON.stringify(allStats));
+        }
 
         let selectedAnswer = null;
 
@@ -403,6 +436,7 @@
 
         function checkAnswer() {
             pageData.attempts++;
+            pageData.answersGiven.push(selectedAnswer);
             const feedback = document.getElementById('feedback');
             const correctBtn = document.querySelector('.option-btn[data-value="b"]');
             const wrongBtn = document.querySelector('.option-btn[data-value="a"]');
@@ -415,6 +449,7 @@
                 document.getElementById('success').classList.add('show');
 
                 const points = 10;
+                pageData.pointsEarned = points;
                 const currentPoints = parseInt(localStorage.getItem('esther-no-kap4-points') || '0');
                 localStorage.setItem('esther-no-kap4-points', currentPoints + points);
                 document.getElementById('totalPoints').textContent = currentPoints + points;
@@ -422,6 +457,7 @@
                 localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, 'svamp');
                 document.getElementById('nextBtn').classList.remove('locked');
                 markCompleted();
+                savePageStats();
             } else {
                 feedback.className = 'feedback incorrect';
                 feedback.innerHTML = 'En ko är ett djur som äter växter - den är inte en nedbrytare. Tänk på vad som bryter ner döda saker.';
@@ -430,6 +466,8 @@
         }
 
         function skipPage() {
+            pageData.skipped = true;
+            savePageStats();
             const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
             progress[pageData.pageId] = 'skipped';
             localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
@@ -457,6 +495,12 @@
             });
         }
         updateSidebar();
+
+        // Spara statistik när sidan lämnas
+        window.addEventListener('beforeunload', function() {
+            if (pageData.attempts > 0 || pageData.skipped) return;
+            savePageStats();
+        });
     </script>
 </body>
 </html>

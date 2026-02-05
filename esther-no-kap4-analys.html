@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detaljerad analys - Esther NO Kapitel 4</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Verdana, Geneva, sans-serif; font-size: 14px; line-height: 1.6; background: #f8f9fa; min-height: 100vh; color: #2d3436; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #6c5ce7; font-size: 24px; margin-bottom: 5px; }
+        .subtitle { color: #636e72; margin-bottom: 20px; font-size: 14px; }
+        .back-link { display: inline-block; margin-bottom: 15px; color: #6c5ce7; text-decoration: none; font-size: 14px; }
+        .back-link:hover { text-decoration: underline; }
+
+        .action-bar { display: flex; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
+        .action-btn { padding: 12px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        .action-btn.primary { background: #27ae60; color: white; }
+        .action-btn.primary:hover { background: #219a52; }
+        .action-btn.danger { background: #e74c3c; color: white; }
+        .action-btn.danger:hover { background: #c0392b; }
+        .action-btn.secondary { background: #6c5ce7; color: white; }
+        .action-btn.secondary:hover { background: #5b4cdb; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: white; border-radius: 12px; padding: 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .stat-value { font-size: 32px; font-weight: bold; margin-bottom: 5px; }
+        .stat-label { font-size: 12px; color: #636e72; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-card.green .stat-value { color: #27ae60; }
+        .stat-card.orange .stat-value { color: #f39c12; }
+        .stat-card.red .stat-value { color: #e74c3c; }
+        .stat-card.purple .stat-value { color: #6c5ce7; }
+        .stat-card.blue .stat-value { color: #3498db; }
+
+        .section { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .section h2 { color: #2d3436; font-size: 16px; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #eee; display: flex; align-items: center; gap: 10px; }
+        .section h2 .icon { font-size: 18px; }
+
+        .progress-bar-container { margin-bottom: 20px; }
+        .progress-info { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+        .progress-bar-bg { background: #eee; border-radius: 8px; height: 12px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; border-radius: 8px; transition: width 0.5s ease; }
+        .progress-bar-fill.green { background: linear-gradient(135deg, #27ae60, #2ecc71); }
+        .progress-bar-fill.orange { background: linear-gradient(135deg, #f39c12, #f1c40f); }
+
+        .level-distribution { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .level-card { padding: 15px; border-radius: 10px; text-align: center; }
+        .level-card.e { background: #e8f5e9; border: 2px solid #27ae60; }
+        .level-card.c { background: #fff3e0; border: 2px solid #f39c12; }
+        .level-card.a { background: #fce4ec; border: 2px solid #e91e63; }
+        .level-card h4 { font-size: 14px; margin-bottom: 5px; }
+        .level-card .count { font-size: 24px; font-weight: bold; }
+        .level-card .percent { font-size: 12px; color: #666; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; color: #636e72; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; position: sticky; top: 0; }
+        tr:hover { background: #f8f9fa; }
+        .status-badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; }
+        .status-badge.completed { background: #d4edda; color: #155724; }
+        .status-badge.skipped { background: #fff3cd; color: #856404; }
+        .status-badge.pending { background: #e9ecef; color: #6c757d; }
+
+        .table-container { max-height: 400px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; }
+
+        .time-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center; }
+        .time-stat { padding: 15px; background: #f8f9fa; border-radius: 10px; }
+        .time-stat .value { font-size: 20px; font-weight: bold; color: #3498db; }
+        .time-stat .label { font-size: 11px; color: #666; text-transform: uppercase; }
+
+        .no-data { color: #999; font-style: italic; padding: 20px; text-align: center; }
+        .info-box { background: #e8f4fd; border-left: 4px solid #3498db; padding: 12px 15px; border-radius: 0 8px 8px 0; margin-bottom: 15px; font-size: 13px; }
+
+        .confirm-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .confirm-modal.show { display: flex; }
+        .confirm-content { background: white; padding: 30px; border-radius: 16px; text-align: center; max-width: 400px; }
+        .confirm-content h3 { color: #e74c3c; margin-bottom: 15px; }
+        .confirm-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }
+        .confirm-yes { background: #e74c3c; color: white; border: none; padding: 10px 25px; border-radius: 8px; cursor: pointer; }
+        .confirm-no { background: #dfe6e9; color: #636e72; border: none; padding: 10px 25px; border-radius: 8px; cursor: pointer; }
+
+        .session-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .session-item { padding: 12px; background: #f8f9fa; border-radius: 8px; }
+        .session-item .label { font-size: 11px; color: #666; text-transform: uppercase; margin-bottom: 4px; }
+        .session-item .value { font-weight: 600; color: #2d3436; }
+
+        @media print {
+            .action-bar, .back-link { display: none; }
+            body { background: white; }
+            .section { box-shadow: none; border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="esther-no-kap4-summary.html" class="back-link">← Tillbaka till elevöversikt</a>
+
+        <h1>Detaljerad analys</h1>
+        <p class="subtitle">Esther - NO Kapitel 4: Bränslen och klimat</p>
+
+        <div class="action-bar">
+            <button class="action-btn primary" onclick="exportCSV()">
+                <span>📥</span> Exportera CSV
+            </button>
+            <button class="action-btn secondary" onclick="window.print()">
+                <span>🖨️</span> Skriv ut
+            </button>
+            <button class="action-btn danger" onclick="showConfirm()">
+                <span>🗑️</span> Rensa historik
+            </button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card purple">
+                <div class="stat-value" id="totalPoints">0</div>
+                <div class="stat-label">Poäng totalt</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-value" id="completedCount">0</div>
+                <div class="stat-label">Avklarade</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-value" id="skippedCount">0</div>
+                <div class="stat-label">Överhoppade</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="pendingCount">32</div>
+                <div class="stat-label">Kvar</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-value" id="completionPercent">0%</div>
+                <div class="stat-label">Genomfört</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-value" id="successRate">-</div>
+                <div class="stat-label">Andel rätt</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2><span class="icon">📊</span> Framsteg</h2>
+            <div class="progress-bar-container">
+                <div class="progress-info">
+                    <span>Avklarade sidor</span>
+                    <span><span id="completedProgress">0</span> av 32</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill green" id="completedBar" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-info">
+                    <span>Överhoppade sidor</span>
+                    <span><span id="skippedProgress">0</span> av 32</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill orange" id="skippedBar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2><span class="icon">🎯</span> Fördelning per kunskapsnivå</h2>
+            <div class="info-box">
+                Visar hur eleven presterar på olika svårighetsnivåer enligt Skolverkets betygskriterier.
+            </div>
+            <div class="level-distribution">
+                <div class="level-card e">
+                    <h4>Nivå E</h4>
+                    <div class="count" id="levelE">-</div>
+                    <div class="percent">Grundläggande</div>
+                </div>
+                <div class="level-card c">
+                    <h4>Nivå C</h4>
+                    <div class="count" id="levelC">-</div>
+                    <div class="percent">Utvecklad</div>
+                </div>
+                <div class="level-card a">
+                    <h4>Nivå A</h4>
+                    <div class="count" id="levelA">-</div>
+                    <div class="percent">Välutvecklad</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2><span class="icon">⏱️</span> Tidsstatistik</h2>
+            <div class="info-box">
+                Tidsdata kräver att uppgiftssidorna sparar detaljerad information. Visas när data finns tillgänglig.
+            </div>
+            <div class="time-stats">
+                <div class="time-stat">
+                    <div class="value" id="timeMin">-</div>
+                    <div class="label">Minsta tid/sida</div>
+                </div>
+                <div class="time-stat">
+                    <div class="value" id="timeAvg">-</div>
+                    <div class="label">Genomsnitt/sida</div>
+                </div>
+                <div class="time-stat">
+                    <div class="value" id="timeMax">-</div>
+                    <div class="label">Längsta tid/sida</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2><span class="icon">📋</span> Resultat per sida</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sida</th>
+                            <th>Titel</th>
+                            <th>Status</th>
+                            <th>Poäng</th>
+                            <th>Ledtrådar</th>
+                            <th>Försök</th>
+                            <th>Tid</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTable">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2><span class="icon">📝</span> Sessionsinformation</h2>
+            <div class="session-info" id="sessionInfo">
+                <div class="session-item">
+                    <div class="label">Första aktivitet</div>
+                    <div class="value" id="firstActivity">-</div>
+                </div>
+                <div class="session-item">
+                    <div class="label">Senaste aktivitet</div>
+                    <div class="value" id="lastActivity">-</div>
+                </div>
+                <div class="session-item">
+                    <div class="label">Antal sessioner</div>
+                    <div class="value" id="sessionCount">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2><span class="icon">💭</span> Elevens reflektioner</h2>
+            <div id="reflectionsSection">
+                <p class="no-data">Inga reflektioner sparade ännu.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="confirm-modal" id="confirmModal">
+        <div class="confirm-content">
+            <h3>Är du säker?</h3>
+            <p>Detta raderar ALL data för Esther i kapitel 4: poäng, framsteg, reflektioner och eventuell detaljerad statistik.</p>
+            <p style="margin-top: 10px; color: #e74c3c; font-weight: bold;">Det går inte att ångra!</p>
+            <div class="confirm-buttons">
+                <button class="confirm-no" onclick="hideConfirm()">Avbryt</button>
+                <button class="confirm-yes" onclick="resetAll()">Ja, rensa allt</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const allPages = [
+            { id: 'del1-sida01.html', name: '1. Vad är bränsle?', level: 'E' },
+            { id: 'del1-sida02.html', name: '2. Grundämnet kol', level: 'E' },
+            { id: 'del1-sida03.html', name: '3. Kol i allt levande', level: 'E' },
+            { id: 'del1-sida04.html', name: '4. Kolets kretslopp', level: 'C' },
+            { id: 'del1-sida05.html', name: '5. Fotosyntes', level: 'E' },
+            { id: 'del1-sida06.html', name: '6. Cellandning', level: 'E' },
+            { id: 'del1-sida07.html', name: '7. Allt hänger ihop', level: 'C' },
+            { id: 'del1-sida08.html', name: '8. Nedbrytare', level: 'E' },
+            { id: 'del1-sida09.html', name: '9. Sammanfattning', level: 'C' },
+            { id: 'del2-sida10.html', name: '10. Hur bildas fossila?', level: 'C' },
+            { id: 'del2-sida11.html', name: '11. Olja, gas, kol', level: 'E' },
+            { id: 'del2-sida12.html', name: '12. Vad används de till?', level: 'E' },
+            { id: 'del2-sida13.html', name: '13. Var finns de?', level: 'E' },
+            { id: 'del2-sida14.html', name: '14. Hur tar vi upp dem?', level: 'C' },
+            { id: 'del2-sida15.html', name: '15. Sammanfattning', level: 'C' },
+            { id: 'del3-sida16.html', name: '16. Förbränning', level: 'E' },
+            { id: 'del3-sida17.html', name: '17. Obalans', level: 'C' },
+            { id: 'del3-sida18.html', name: '18. Växthuseffekten', level: 'E' },
+            { id: 'del3-sida19.html', name: '19. Förstärkt effekt', level: 'C' },
+            { id: 'del3-sida20.html', name: '20. Konsekvenser', level: 'A' },
+            { id: 'del3-sida21.html', name: '21. Tar de slut?', level: 'C' },
+            { id: 'del3-sida22.html', name: '22. Sammanfattning', level: 'C' },
+            { id: 'del3-sida23.html', name: '23. Reflektion', level: 'A' },
+            { id: 'del4-sida23.html', name: '24. Jakten på framtiden', level: 'E' },
+            { id: 'del4-sida24.html', name: '25. Biobränslen', level: 'E' },
+            { id: 'del4-sida25.html', name: '26. Etanol och biogas', level: 'E' },
+            { id: 'del4-sida26.html', name: '27. Pellets', level: 'E' },
+            { id: 'del4-sida27.html', name: '28. Bränsleceller', level: 'C' },
+            { id: 'del4-sida28.html', name: '29. Hur de fungerar', level: 'C' },
+            { id: 'del4-sida29.html', name: '30. Nya utmaningar', level: 'A' },
+            { id: 'del4-sida30.html', name: '31. Sammanfattning', level: 'C' },
+            { id: 'del4-sida31.html', name: '32. Finalen', level: 'A' }
+        ];
+
+        const totalPages = 32;
+
+        function loadAllData() {
+            const points = localStorage.getItem('esther-no-kap4-points') || '0';
+            const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
+            const reflections = JSON.parse(localStorage.getItem('esther-no-kap4-reflections') || 'null');
+            const pageStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+
+            let completed = 0;
+            let skipped = 0;
+            let levelE = { completed: 0, total: 0 };
+            let levelC = { completed: 0, total: 0 };
+            let levelA = { completed: 0, total: 0 };
+
+            allPages.forEach(page => {
+                const status = progress[page.id];
+                if (status === 'completed') completed++;
+                else if (status === 'skipped') skipped++;
+
+                // Count by level
+                if (page.level === 'E') {
+                    levelE.total++;
+                    if (status === 'completed') levelE.completed++;
+                } else if (page.level === 'C') {
+                    levelC.total++;
+                    if (status === 'completed') levelC.completed++;
+                } else if (page.level === 'A') {
+                    levelA.total++;
+                    if (status === 'completed') levelA.completed++;
+                }
+            });
+
+            const pending = totalPages - completed - skipped;
+            const completionPercent = Math.round((completed / totalPages) * 100);
+
+            // Update overview stats
+            document.getElementById('totalPoints').textContent = points;
+            document.getElementById('completedCount').textContent = completed;
+            document.getElementById('skippedCount').textContent = skipped;
+            document.getElementById('pendingCount').textContent = pending;
+            document.getElementById('completionPercent').textContent = completionPercent + '%';
+
+            // Success rate (completed vs attempted)
+            const attempted = completed + skipped;
+            if (attempted > 0) {
+                const successRate = Math.round((completed / attempted) * 100);
+                document.getElementById('successRate').textContent = successRate + '%';
+            }
+
+            // Progress bars
+            document.getElementById('completedProgress').textContent = completed;
+            document.getElementById('completedBar').style.width = (completed / totalPages * 100) + '%';
+            document.getElementById('skippedProgress').textContent = skipped;
+            document.getElementById('skippedBar').style.width = (skipped / totalPages * 100) + '%';
+
+            // Level distribution
+            document.getElementById('levelE').textContent = `${levelE.completed}/${levelE.total}`;
+            document.getElementById('levelC').textContent = `${levelC.completed}/${levelC.total}`;
+            document.getElementById('levelA').textContent = `${levelA.completed}/${levelA.total}`;
+
+            // Results table
+            renderResultsTable(progress, pageStats);
+
+            // Reflections
+            renderReflections(reflections);
+
+            // Time stats (if available)
+            renderTimeStats(pageStats);
+        }
+
+        function renderResultsTable(progress, pageStats) {
+            const tbody = document.getElementById('resultsTable');
+
+            tbody.innerHTML = allPages.map((page, index) => {
+                const status = progress[page.id] || 'pending';
+                const stats = pageStats[page.id] || {};
+
+                const statusBadge = status === 'completed'
+                    ? '<span class="status-badge completed">Klar</span>'
+                    : status === 'skipped'
+                    ? '<span class="status-badge skipped">Hoppade över</span>'
+                    : '<span class="status-badge pending">Ej påbörjad</span>';
+
+                const points = stats.points || (status === 'completed' ? '10' : '-');
+                const hints = stats.hintsUsed !== undefined ? stats.hintsUsed : '-';
+                const attempts = stats.attempts !== undefined ? stats.attempts : '-';
+                const time = stats.timeSpent ? formatTime(stats.timeSpent) : '-';
+
+                return `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${page.name} <small style="color:#888">(${page.level})</small></td>
+                        <td>${statusBadge}</td>
+                        <td>${points}</td>
+                        <td>${hints}</td>
+                        <td>${attempts}</td>
+                        <td>${time}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function formatTime(ms) {
+            if (!ms) return '-';
+            const seconds = Math.floor(ms / 1000);
+            if (seconds < 60) return seconds + 's';
+            const minutes = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return minutes + 'm ' + secs + 's';
+        }
+
+        function renderTimeStats(pageStats) {
+            const times = Object.values(pageStats)
+                .filter(s => s.timeSpent)
+                .map(s => s.timeSpent);
+
+            if (times.length > 0) {
+                const min = Math.min(...times);
+                const max = Math.max(...times);
+                const avg = times.reduce((a, b) => a + b, 0) / times.length;
+
+                document.getElementById('timeMin').textContent = formatTime(min);
+                document.getElementById('timeMax').textContent = formatTime(max);
+                document.getElementById('timeAvg').textContent = formatTime(avg);
+            }
+        }
+
+        function renderReflections(reflections) {
+            const container = document.getElementById('reflectionsSection');
+
+            if (!reflections) {
+                container.innerHTML = '<p class="no-data">Inga reflektioner sparade ännu.</p>';
+                return;
+            }
+
+            let html = '<div class="session-info">';
+
+            if (reflections.difficulty) {
+                const difficultyMap = { easy: 'Lätt', ok: 'Lagom', hard: 'Svårt' };
+                html += `
+                    <div class="session-item">
+                        <div class="label">Upplevd svårighetsgrad</div>
+                        <div class="value">${difficultyMap[reflections.difficulty] || reflections.difficulty}</div>
+                    </div>
+                `;
+            }
+
+            if (reflections.interests && reflections.interests.length > 0) {
+                html += `
+                    <div class="session-item">
+                        <div class="label">Mest intressant</div>
+                        <div class="value">${reflections.interests.join(', ')}</div>
+                    </div>
+                `;
+            }
+
+            if (reflections.wantToKnow) {
+                html += `
+                    <div class="session-item">
+                        <div class="label">Vill veta mer om</div>
+                        <div class="value">${reflections.wantToKnow}</div>
+                    </div>
+                `;
+            }
+
+            if (reflections.newLearning) {
+                html += `
+                    <div class="session-item">
+                        <div class="label">Nya insikter</div>
+                        <div class="value">${reflections.newLearning}</div>
+                    </div>
+                `;
+            }
+
+            if (reflections.doOver) {
+                html += `
+                    <div class="session-item">
+                        <div class="label">Skulle göra annorlunda</div>
+                        <div class="value">${reflections.doOver}</div>
+                    </div>
+                `;
+            }
+
+            if (reflections.timestamp) {
+                const date = new Date(reflections.timestamp);
+                html += `
+                    <div class="session-item">
+                        <div class="label">Sparades</div>
+                        <div class="value">${date.toLocaleDateString('sv-SE')} kl ${date.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}</div>
+                    </div>
+                `;
+            }
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function exportCSV() {
+            const points = localStorage.getItem('esther-no-kap4-points') || '0';
+            const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
+            const pageStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            const reflections = JSON.parse(localStorage.getItem('esther-no-kap4-reflections') || 'null');
+
+            // Create CSV content
+            let csv = 'Esther NO Kapitel 4 - Statistik\n';
+            csv += 'Exporterad,' + new Date().toLocaleString('sv-SE') + '\n';
+            csv += 'Total poäng,' + points + '\n\n';
+
+            // Page results
+            csv += 'Sida,Titel,Nivå,Status,Poäng,Ledtrådar,Försök,Tid (ms)\n';
+
+            allPages.forEach((page, index) => {
+                const status = progress[page.id] || 'pending';
+                const stats = pageStats[page.id] || {};
+
+                csv += [
+                    index + 1,
+                    '"' + page.name.replace(/"/g, '""') + '"',
+                    page.level,
+                    status,
+                    stats.points || '',
+                    stats.hintsUsed || '',
+                    stats.attempts || '',
+                    stats.timeSpent || ''
+                ].join(',') + '\n';
+            });
+
+            // Reflections
+            if (reflections) {
+                csv += '\nReflektioner\n';
+                if (reflections.difficulty) csv += 'Svårighetsgrad,' + reflections.difficulty + '\n';
+                if (reflections.interests) csv += 'Intressen,"' + reflections.interests.join(', ') + '"\n';
+                if (reflections.wantToKnow) csv += 'Vill veta mer,"' + reflections.wantToKnow.replace(/"/g, '""') + '"\n';
+                if (reflections.newLearning) csv += 'Nya insikter,"' + reflections.newLearning.replace(/"/g, '""') + '"\n';
+                if (reflections.doOver) csv += 'Göra annorlunda,"' + reflections.doOver.replace(/"/g, '""') + '"\n';
+            }
+
+            // Download
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'esther-no-kap4-statistik-' + new Date().toISOString().split('T')[0] + '.csv';
+            link.click();
+        }
+
+        function showConfirm() {
+            document.getElementById('confirmModal').classList.add('show');
+        }
+
+        function hideConfirm() {
+            document.getElementById('confirmModal').classList.remove('show');
+        }
+
+        function resetAll() {
+            localStorage.removeItem('esther-no-kap4-points');
+            localStorage.removeItem('esther-no-kap4-progress');
+            localStorage.removeItem('esther-no-kap4-reflections');
+            localStorage.removeItem('esther-no-kap4-pageStats');
+            hideConfirm();
+            loadAllData();
+            alert('All data har rensats!');
+        }
+
+        // Load on page load
+        loadAllData();
+    </script>
+</body>
+</html>

@@ -529,9 +529,41 @@
         const pageData = {
             pageId: 'del1-sida05.html',
             startTime: Date.now(),
+            hintsUsed: 0,
+            hintClickTimes: [],
             attempts: 0,
-            hintsUsed: 0
+            answersGiven: [],
+            skipped: false,
+            pointsEarned: 0,
+            revisited: false
         };
+
+        // Kolla om eleven återvänder till sidan
+        (function checkRevisited() {
+            const stats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            if (stats[pageData.pageId]) {
+                pageData.revisited = true;
+                pageData.startTime = Date.now();
+            }
+        })();
+
+        // Spara detaljerad statistik
+        function savePageStats() {
+            pageData.timeSpent = Date.now() - pageData.startTime;
+            const allStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            allStats[pageData.pageId] = {
+                timeSpent: pageData.timeSpent,
+                hintsUsed: pageData.hintsUsed,
+                hintClickTimes: pageData.hintClickTimes,
+                attempts: pageData.attempts,
+                answersGiven: pageData.answersGiven,
+                pointsEarned: pageData.pointsEarned,
+                skipped: pageData.skipped,
+                revisited: pageData.revisited,
+                completedAt: new Date().toISOString()
+            };
+            localStorage.setItem('esther-no-kap4-pageStats', JSON.stringify(allStats));
+        }
 
         let selectedItem = null;
 
@@ -608,6 +640,7 @@
 
         function showHint(num) {
             pageData.hintsUsed = num;
+            pageData.hintClickTimes.push(Date.now() - pageData.startTime);
             document.getElementById('hint' + num).classList.add('show');
         }
 
@@ -624,8 +657,13 @@
 
             const feedback = document.getElementById('feedback');
 
+            // Spara svaren
+            const slotValues = Array.from(slots).map(slot => slot.dataset.value || '');
+            pageData.answersGiven.push(slotValues);
+
             if (allCorrect) {
                 let points = pageData.hintsUsed > 0 ? 5 : 10;
+                pageData.pointsEarned = points;
                 feedback.className = 'feedback correct';
                 feedback.innerHTML = '<strong>Perfekt!</strong> Växten tar in koldioxid, vatten och solenergi. Den ger ut druvsocker och syre!';
 
@@ -639,6 +677,7 @@
                 localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, 'korrekt');
                 document.getElementById('nextBtn').classList.remove('locked');
                 markCompleted();
+                savePageStats();
             } else {
                 feedback.className = 'feedback incorrect';
                 feedback.innerHTML = 'Inte helt rätt. Titta på formeln i den lila rutan. Klicka på en ifylld ruta för att ta bort den och försök igen.';
@@ -646,6 +685,8 @@
         }
 
         function skipPage() {
+            pageData.skipped = true;
+            savePageStats();
             const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
             progress[pageData.pageId] = 'skipped';
             localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
@@ -673,6 +714,12 @@
             });
         }
         updateSidebar();
+
+        // Spara statistik när sidan lämnas
+        window.addEventListener('beforeunload', function() {
+            if (pageData.attempts > 0 || pageData.skipped) return;
+            savePageStats();
+        });
     </script>
 </body>
 </html>

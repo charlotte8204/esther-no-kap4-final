@@ -434,7 +434,45 @@
     </div>
 
     <script>
-        const pageData = { pageId: 'del4-sida31.html', startTime: Date.now() };
+        const pageData = {
+            pageId: 'del4-sida31.html',
+            startTime: Date.now(),
+            hintsUsed: 0,
+            hintClickTimes: [],
+            attempts: 0,
+            answersGiven: [],
+            skipped: false,
+            pointsEarned: 0,
+            revisited: false
+        };
+
+        // Kolla om eleven återvänder till sidan
+        (function checkRevisited() {
+            const stats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            if (stats[pageData.pageId]) {
+                pageData.revisited = true;
+                pageData.startTime = Date.now();
+            }
+        })();
+
+        // Spara detaljerad statistik
+        function savePageStats() {
+            pageData.timeSpent = Date.now() - pageData.startTime;
+            const allStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            allStats[pageData.pageId] = {
+                timeSpent: pageData.timeSpent,
+                hintsUsed: pageData.hintsUsed,
+                hintClickTimes: pageData.hintClickTimes,
+                attempts: pageData.attempts,
+                answersGiven: pageData.answersGiven,
+                pointsEarned: pageData.pointsEarned,
+                skipped: pageData.skipped,
+                revisited: pageData.revisited,
+                completedAt: new Date().toISOString()
+            };
+            localStorage.setItem('esther-no-kap4-pageStats', JSON.stringify(allStats));
+        }
+
         let selectedPerson = null;
         let selectedBio = [];
         let finalenScore = 0;
@@ -638,6 +676,7 @@
         loadSavedState();
 
         function markCompleted() {
+            savePageStats();
             const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
             progress[pageData.pageId] = 'completed';
             localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
@@ -654,6 +693,10 @@
             });
         }
         updateSidebar();
+
+        window.addEventListener('beforeunload', function() {
+            savePageStats();
+        });
     </script>
 </body>
 </html>

@@ -298,8 +298,45 @@
     </div>
 
     <script>
-        const pageData = { pageId: 'del3-sida18.html', startTime: Date.now(), attempts: 0 };
+        const pageData = {
+            pageId: 'del3-sida18.html',
+            startTime: Date.now(),
+            hintsUsed: 0,
+            hintClickTimes: [],
+            attempts: 0,
+            answersGiven: [],
+            skipped: false,
+            pointsEarned: 0,
+            revisited: false
+        };
         let answer1 = null;
+
+        // Kolla om eleven återvänder till sidan
+        (function checkRevisited() {
+            const stats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            if (stats[pageData.pageId]) {
+                pageData.revisited = true;
+                pageData.startTime = Date.now();
+            }
+        })();
+
+        // Spara detaljerad statistik
+        function savePageStats() {
+            pageData.timeSpent = Date.now() - pageData.startTime;
+            const allStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            allStats[pageData.pageId] = {
+                timeSpent: pageData.timeSpent,
+                hintsUsed: pageData.hintsUsed,
+                hintClickTimes: pageData.hintClickTimes,
+                attempts: pageData.attempts,
+                answersGiven: pageData.answersGiven,
+                pointsEarned: pageData.pointsEarned,
+                skipped: pageData.skipped,
+                revisited: pageData.revisited,
+                completedAt: new Date().toISOString()
+            };
+            localStorage.setItem('esther-no-kap4-pageStats', JSON.stringify(allStats));
+        }
 
         function loadPoints() {
             const points = localStorage.getItem('esther-no-kap4-points');
@@ -320,18 +357,23 @@
             const feedback = document.getElementById('feedback');
             const q1Btns = document.querySelectorAll('#q1 .tf-btn');
 
+            // Spara givet svar
+            pageData.answersGiven.push({ answer: answer1, time: Date.now() - pageData.startTime });
+
             if (answer1 === 'sant') {
                 feedback.className = 'feedback correct';
                 feedback.innerHTML = '<strong>Rätt!</strong> Utan växthuseffekten hade jorden varit ungefär 30 grader kallare - alldeles för kallt för liv som vi känner det!';
                 q1Btns[0].classList.add('correct');
                 document.getElementById('success').classList.add('show');
                 const points = 10;
+                pageData.pointsEarned = points;
                 const currentPoints = parseInt(localStorage.getItem('esther-no-kap4-points') || '0');
                 localStorage.setItem('esther-no-kap4-points', currentPoints + points);
                 document.getElementById('totalPoints').textContent = currentPoints + points;
                 document.getElementById('nextBtn').classList.remove('locked');
                 localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, 'sant');
                 markCompleted();
+                savePageStats();
             } else {
                 feedback.className = 'feedback incorrect';
                 feedback.innerHTML = 'Tänk efter: Läs den gröna rutan igen. Vad står det om vad som hade hänt utan växthuseffekten?';
@@ -340,6 +382,8 @@
         }
 
         function skipPage() {
+            pageData.skipped = true;
+            savePageStats();
             const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
             progress[pageData.pageId] = 'skipped';
             localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
@@ -388,6 +432,12 @@
             document.getElementById('checkBtn').disabled = true;
             answer1 = null;
         }
+
+        // Spara statistik när sidan lämnas
+        window.addEventListener('beforeunload', function() {
+            if (pageData.attempts > 0 || pageData.skipped) return;
+            savePageStats();
+        });
     </script>
 </body>
 </html>

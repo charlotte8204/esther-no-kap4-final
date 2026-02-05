@@ -813,11 +813,40 @@
             pageId: 'del1-sida01.html',
             startTime: Date.now(),
             hintsUsed: 0,
+            hintClickTimes: [],
             attempts: 0,
+            answersGiven: [],
             skipped: false,
-            answer: null,
-            pointsEarned: 0
+            pointsEarned: 0,
+            revisited: false
         };
+
+        // Kolla om eleven återvänder till sidan
+        (function checkRevisited() {
+            const stats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            if (stats[pageData.pageId]) {
+                pageData.revisited = true;
+                pageData.startTime = Date.now();
+            }
+        })();
+
+        // Spara detaljerad statistik
+        function savePageStats() {
+            pageData.timeSpent = Date.now() - pageData.startTime;
+            const allStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            allStats[pageData.pageId] = {
+                timeSpent: pageData.timeSpent,
+                hintsUsed: pageData.hintsUsed,
+                hintClickTimes: pageData.hintClickTimes,
+                attempts: pageData.attempts,
+                answersGiven: pageData.answersGiven,
+                pointsEarned: pageData.pointsEarned,
+                skipped: pageData.skipped,
+                revisited: pageData.revisited,
+                completedAt: new Date().toISOString()
+            };
+            localStorage.setItem('esther-no-kap4-pageStats', JSON.stringify(allStats));
+        }
 
         // Ladda poäng
         function loadPoints() {
@@ -853,18 +882,19 @@
         // Visa ledtråd
         function showHint(num) {
             pageData.hintsUsed = num;
+            pageData.hintClickTimes.push({ hint: num, time: Date.now() - pageData.startTime });
             document.getElementById('hint' + num).classList.add('show');
             if (num === 1) {
                 document.getElementById('hint2Btn').disabled = false;
             }
-            saveTracking();
+            savePageStats();
         }
 
         // Kontrollera svar
         function checkAnswer() {
             const answer = document.getElementById('answer1').value.trim().toLowerCase();
             pageData.attempts++;
-            pageData.answer = answer;
+            pageData.answersGiven.push({ answer: answer, time: Date.now() - pageData.startTime });
 
             const feedback = document.getElementById('feedback');
 
@@ -893,8 +923,9 @@
                 // Lås upp nästa
                 document.getElementById('nextBtn').classList.remove('locked');
 
-                // Markera som klar
+                // Markera som klar och spara stats
                 markCompleted();
+                savePageStats();
             } else {
                 feedback.className = 'feedback incorrect';
                 if (pageData.attempts === 1) {
@@ -902,8 +933,8 @@
                 } else {
                     feedback.innerHTML = 'Prova att använda en ledtråd om du behöver hjälp.';
                 }
+                savePageStats();
             }
-            saveTracking();
         }
 
         // Hoppa över sidan
@@ -912,7 +943,7 @@
             const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
             progress[pageData.pageId] = 'skipped';
             localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
-            saveTracking();
+            savePageStats();
             window.location.href = 'del1-sida02.html';
         }
 
@@ -921,14 +952,6 @@
             const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
             progress[pageData.pageId] = 'completed';
             localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
-        }
-
-        // Spara tracking
-        function saveTracking() {
-            pageData.timeSpent = Date.now() - pageData.startTime;
-            const allTracking = JSON.parse(localStorage.getItem('esther-no-kap4-tracking') || '{}');
-            allTracking[pageData.pageId] = pageData;
-            localStorage.setItem('esther-no-kap4-tracking', JSON.stringify(allTracking));
         }
 
         // Paus
@@ -951,7 +974,7 @@
         }
 
         // Spara när sidan lämnas
-        window.addEventListener('beforeunload', saveTracking);
+        window.addEventListener('beforeunload', savePageStats);
 
         // Uppdatera sidebar baserat på progress
         function updateSidebar() {

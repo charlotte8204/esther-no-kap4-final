@@ -563,8 +563,42 @@
         const pageData = {
             pageId: 'del1-sida09.html',
             startTime: Date.now(),
+            hintsUsed: 0,
+            hintClickTimes: [],
+            attempts: 0,
+            answersGiven: [],
+            skipped: false,
+            pointsEarned: 0,
+            revisited: false,
             reflections: {}
         };
+
+        // Kolla om eleven återvänder till sidan
+        (function checkRevisited() {
+            const stats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            if (stats[pageData.pageId]) {
+                pageData.revisited = true;
+                pageData.startTime = Date.now();
+            }
+        })();
+
+        // Spara detaljerad statistik
+        function savePageStats() {
+            pageData.timeSpent = Date.now() - pageData.startTime;
+            const allStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            allStats[pageData.pageId] = {
+                timeSpent: pageData.timeSpent,
+                hintsUsed: pageData.hintsUsed,
+                hintClickTimes: pageData.hintClickTimes,
+                attempts: pageData.attempts,
+                answersGiven: pageData.answersGiven,
+                pointsEarned: pageData.pointsEarned,
+                skipped: pageData.skipped,
+                revisited: pageData.revisited,
+                completedAt: new Date().toISOString()
+            };
+            localStorage.setItem('esther-no-kap4-pageStats', JSON.stringify(allStats));
+        }
 
         function loadPoints() {
             const points = localStorage.getItem('esther-no-kap4-points');
@@ -706,6 +740,7 @@
 
         // Markera direkt som klar (sammanfattningssida)
         markCompleted();
+        savePageStats();
 
         function showPause() { document.getElementById('pauseModal').classList.add('show'); }
         function hidePause() { document.getElementById('pauseModal').classList.remove('show'); }
@@ -722,6 +757,11 @@
             });
         }
         updateSidebar();
+
+        // Spara statistik när sidan lämnas
+        window.addEventListener('beforeunload', function() {
+            savePageStats();
+        });
     </script>
 </body>
 </html>

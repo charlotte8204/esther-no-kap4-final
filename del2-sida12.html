@@ -304,7 +304,44 @@
     </div>
 
     <script>
-        const pageData = { pageId: 'del2-sida12.html', startTime: Date.now(), attempts: 0 };
+        const pageData = {
+            pageId: 'del2-sida12.html',
+            startTime: Date.now(),
+            hintsUsed: 0,
+            hintClickTimes: [],
+            attempts: 0,
+            answersGiven: [],
+            skipped: false,
+            pointsEarned: 0,
+            revisited: false
+        };
+
+        // Kolla om eleven återvänder till sidan
+        (function checkRevisited() {
+            const stats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            if (stats[pageData.pageId]) {
+                pageData.revisited = true;
+                pageData.startTime = Date.now();
+            }
+        })();
+
+        // Spara detaljerad statistik
+        function savePageStats() {
+            pageData.timeSpent = Date.now() - pageData.startTime;
+            const allStats = JSON.parse(localStorage.getItem('esther-no-kap4-pageStats') || '{}');
+            allStats[pageData.pageId] = {
+                timeSpent: pageData.timeSpent,
+                hintsUsed: pageData.hintsUsed,
+                hintClickTimes: pageData.hintClickTimes,
+                attempts: pageData.attempts,
+                answersGiven: pageData.answersGiven,
+                pointsEarned: pageData.pointsEarned,
+                skipped: pageData.skipped,
+                revisited: pageData.revisited,
+                completedAt: new Date().toISOString()
+            };
+            localStorage.setItem('esther-no-kap4-pageStats', JSON.stringify(allStats));
+        }
 
         function loadPoints() {
             const points = localStorage.getItem('esther-no-kap4-points');
@@ -320,10 +357,12 @@
             pageData.attempts++;
             const buttons = document.querySelectorAll('.click-btn');
             let allCorrect = true;
+            const selectedAnswers = [];
 
             buttons.forEach(btn => {
                 const isCorrect = btn.dataset.correct === 'true';
                 const isSelected = btn.classList.contains('selected');
+                if (isSelected) selectedAnswers.push(btn.textContent);
 
                 btn.classList.remove('correct', 'wrong');
 
@@ -338,6 +377,9 @@
                 }
             });
 
+            // Spara givet svar
+            pageData.answersGiven.push({ selected: selectedAnswers, time: Date.now() - pageData.startTime });
+
             const feedback = document.getElementById('feedback');
 
             if (allCorrect) {
@@ -345,12 +387,14 @@
                 feedback.innerHTML = '<strong>Perfekt!</strong> Bensin, plast, läppglans och asfalt - alla kommer från olja!';
                 document.getElementById('success').classList.add('show');
                 const points = 10;
+                pageData.pointsEarned = points;
                 const currentPoints = parseInt(localStorage.getItem('esther-no-kap4-points') || '0');
                 localStorage.setItem('esther-no-kap4-points', currentPoints + points);
                 document.getElementById('totalPoints').textContent = currentPoints + points;
                 document.getElementById('nextBtn').classList.remove('locked');
                 localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, 'korrekt');
                 markCompleted();
+                savePageStats();
             } else {
                 feedback.className = 'feedback incorrect';
                 feedback.innerHTML = 'Nästan! De gröna är rätt svar. Mjölk och äpplen kommer från naturen, inte från olja.';
@@ -359,11 +403,14 @@
                     document.getElementById('nextBtn').classList.remove('locked');
                     localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, 'försök');
                     markCompleted();
+                    savePageStats();
                 }, 2000);
             }
         }
 
         function skipPage() {
+            pageData.skipped = true;
+            savePageStats();
             const progress = JSON.parse(localStorage.getItem('esther-no-kap4-progress') || '{}');
             progress[pageData.pageId] = 'skipped';
             localStorage.setItem('esther-no-kap4-progress', JSON.stringify(progress));
@@ -410,6 +457,12 @@
             document.getElementById('feedback').className = 'feedback';
             document.getElementById('success').classList.remove('show');
         }
+
+        // Spara statistik när sidan lämnas
+        window.addEventListener('beforeunload', function() {
+            if (pageData.attempts > 0 || pageData.skipped) return;
+            savePageStats();
+        });
     </script>
 </body>
 </html>
