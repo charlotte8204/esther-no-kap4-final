@@ -316,9 +316,9 @@
                 <!-- FÖRHÖR DIG SJÄLV -->
                 <div class="self-quiz">
                     <h3>Förhör dig själv</h3>
-                    <p class="self-quiz-note">Försök svara utan att scrolla upp! Skriv ett fullständigt svar (minst 10 ord, börja med stor bokstav och avsluta med punkt).</p>
+                    <p class="self-quiz-note">Försök svara utan att scrolla upp!</p>
 
-                    <div class="quiz-item" id="selfquiz-del2-q1">
+                    <div class="quiz-item" id="selfquiz-del2-q1" data-question-type="forklaring">
                         <p class="quiz-question-text">Vad bildas fossila bränslen av?</p>
                         <div class="quiz-saved-indicator" style="display: none;"></div>
                         <div class="quiz-input-area">
@@ -336,7 +336,7 @@
                         </div>
                     </div>
 
-                    <div class="quiz-item" id="selfquiz-del2-q2">
+                    <div class="quiz-item" id="selfquiz-del2-q2" data-question-type="fakta">
                         <p class="quiz-question-text">Nämn de tre typerna av fossila bränslen.</p>
                         <div class="quiz-saved-indicator" style="display: none;"></div>
                         <div class="quiz-input-area">
@@ -487,17 +487,22 @@
             const revealBtn = quizItem.querySelector('.reveal-btn');
 
             const wordCount = answer.split(/\s+/).filter(w => w.length > 0).length;
-            const startsWithCapital = /^[A-ZÅÄÖ]/.test(answer);
-            const endsWithPeriod = /[.!]$/.test(answer);
 
-            if (wordCount < 10) {
-                warning.textContent = 'Skriv ett längre svar (minst 10 ord). Du har skrivit ' + wordCount + ' ord.';
+            // Hämta frågetyp och bestäm minsta antal ord
+            const questionType = quizItem.getAttribute('data-question-type') || 'forklaring';
+            let minWords = 0;
+            if (questionType === 'fakta') minWords = 0;
+            if (questionType === 'forklaring') minWords = 8;
+            if (questionType === 'resonemang') minWords = 15;
+
+            if (wordCount === 0) {
+                warning.textContent = 'Skriv ditt svar först.';
                 warning.style.display = 'block';
                 return;
             }
 
-            if (!startsWithCapital || !endsWithPeriod) {
-                warning.textContent = 'Skriv en hel mening som börjar med stor bokstav och slutar med punkt.';
+            if (minWords > 0 && wordCount < minWords) {
+                warning.textContent = 'Försök utveckla ditt svar lite mer (minst ' + minWords + ' ord). Du har skrivit ' + wordCount + ' ord.';
                 warning.style.display = 'block';
                 return;
             }
@@ -507,7 +512,7 @@
             input.disabled = true;
 
             const correctAnswer = answerDiv.getAttribute('data-answer');
-            answerDiv.innerHTML = '<p style="margin-bottom: 8px;"><strong>Tack för ditt svar! Jämför med facit:</strong></p>' + correctAnswer;
+            answerDiv.innerHTML = '<p style="margin-bottom: 8px;"><strong>Bra jobbat! Jämför med facit:</strong></p>' + correctAnswer;
             answerDiv.classList.add('show');
             selfAssessDiv.style.display = 'block';
         }

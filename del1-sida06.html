@@ -133,6 +133,20 @@
         .already-completed .saved-answer { background: white; padding: 10px 15px; border-radius: 8px; margin-top: 10px; font-style: italic; color: #155724; display: block; }
         .already-completed .redo-btn { background: transparent; border: 2px solid #81c784; padding: 8px 20px; border-radius: 20px; color: #155724; cursor: pointer; margin-top: 15px; font-size: 14px; }
         .already-completed .redo-btn:hover { background: #81c784; color: white; }
+        /* === SJÄLVBEDÖMNING === */
+        .model-answer { background: #e8f5e9; border-left: 4px solid #81c784; padding: 15px 20px; border-radius: 0 12px 12px 0; margin-top: 15px; display: none; }
+        .model-answer.show { display: block; }
+        .model-answer-label { font-weight: bold; color: #155724; margin-bottom: 8px; }
+        .self-assess { margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 10px; display: none; }
+        .self-assess.show { display: block; }
+        .self-assess p { margin-bottom: 10px; font-weight: bold; }
+        .self-assess-btns { display: flex; gap: 10px; }
+        .self-assess-btn { padding: 10px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; border: 2px solid; }
+        .self-assess-btn.yes { background: #d4edda; border-color: #81c784; color: #155724; }
+        .self-assess-btn.no { background: #fff3cd; border-color: #f39c12; color: #856404; }
+        .self-assess-btn:hover { opacity: 0.8; }
+        .validation-warning { background: #fff3cd; color: #856404; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; display: none; }
+        .validation-warning.show { display: block; }
         .pause-modal {
             display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
             background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;
@@ -439,9 +453,22 @@
                         </div>
                     </div>
 
-                    <button class="check-btn" onclick="checkAnswer()">Kolla svaret</button>
+                    <button class="check-btn" id="checkBtn" onclick="checkAnswer()">Kolla svaret</button>
 
-                    <div class="feedback" id="feedback"></div>
+                    <div class="validation-warning" id="validationWarning"></div>
+
+                    <div class="model-answer" id="modelAnswer" data-answer="Jag måste andas in syre för att mina celler ska kunna göra cellandning. Vid cellandning omvandlas druvsocker och syre till energi som musklerna behöver när jag åker skidor.">
+                        <p class="model-answer-label">Bra jobbat! Jämför med facit:</p>
+                        <p id="modelAnswerText"></p>
+                    </div>
+
+                    <div class="self-assess" id="selfAssess">
+                        <p>Fick du med det viktiga?</p>
+                        <div class="self-assess-btns">
+                            <button class="self-assess-btn yes" onclick="selfAssessAnswer(true)">Ja</button>
+                            <button class="self-assess-btn no" onclick="selfAssessAnswer(false)">Nej, jag försöker igen</button>
+                        </div>
+                    </div>
 
                     <div class="success-message" id="success">
                         <h3>Bra förklarat, Esther!</h3>
@@ -556,43 +583,69 @@
 
         function checkAnswer() {
             pageData.attempts++;
-            const answer = document.getElementById('answer').value;
-            pageData.answersGiven.push(answer);
-            const answerLower = answer.toLowerCase();
-            const feedback = document.getElementById('feedback');
+            const answer = document.getElementById('answer').value.trim();
+            const warning = document.getElementById('validationWarning');
 
-            // Kolla att svaret innehåller nyckelord
-            const hasEnergi = answerLower.includes('energi');
-            const hasCellandning = answerLower.includes('cellandning') || answerLower.includes('celler');
-            const hasSyre = answerLower.includes('syre');
-            const hasEnoughWords = answerLower.split(/\s+/).length >= 5;
+            // Spara givet svar
+            pageData.answersGiven.push({ answer, time: Date.now() - pageData.startTime });
 
-            if (hasEnergi && (hasCellandning || hasSyre) && hasEnoughWords) {
+            // Räkna ord
+            const wordCount = answer.split(/\s+/).filter(w => w.length > 0).length;
+
+            // Kolla att något är skrivet
+            if (wordCount === 0) {
+                warning.textContent = 'Skriv ditt svar först.';
+                warning.classList.add('show');
+                return;
+            }
+
+            // Frågetyp: förklaring - kräv minst 8 ord
+            if (wordCount < 8) {
+                warning.textContent = 'Försök utveckla ditt svar lite mer (minst 8 ord). Du har skrivit ' + wordCount + ' ord.';
+                warning.classList.add('show');
+                return;
+            }
+
+            // Visa facit och självbedömning
+            warning.classList.remove('show');
+            document.getElementById('checkBtn').style.display = 'none';
+            document.getElementById('answer').disabled = true;
+
+            const modelAnswerDiv = document.getElementById('modelAnswer');
+            const modelAnswerText = modelAnswerDiv.getAttribute('data-answer');
+            document.getElementById('modelAnswerText').textContent = modelAnswerText;
+            modelAnswerDiv.classList.add('show');
+
+            document.getElementById('selfAssess').classList.add('show');
+        }
+
+        function selfAssessAnswer(gotItRight) {
+            const answer = document.getElementById('answer').value.trim();
+
+            if (gotItRight) {
+                // Godkänt - ge poäng
                 let points = pageData.hintsUsed > 0 ? 5 : 10;
                 pageData.pointsEarned = points;
-                feedback.className = 'feedback correct';
-                feedback.innerHTML = '<strong>Bra jobbat!</strong> Du har förstått att syre behövs för cellandningen, som ger energi till musklerna. Kolatomer från druvsockret blir till koldioxid som du andas ut!';
 
+                document.getElementById('selfAssess').innerHTML = '<p style="color: #155724;">Bra! Ditt svar är sparat.</p>';
                 document.getElementById('success').classList.add('show');
                 document.querySelector('.points-earned').textContent = '+' + points + ' poäng';
 
                 const currentPoints = parseInt(localStorage.getItem('esther-no-kap4-points') || '0');
                 localStorage.setItem('esther-no-kap4-points', currentPoints + points);
                 document.getElementById('totalPoints').textContent = currentPoints + points;
+                document.getElementById('nextBtn').classList.remove('locked');
 
                 localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, answer);
-                document.getElementById('nextBtn').classList.remove('locked');
                 markCompleted();
                 savePageStats();
             } else {
-                feedback.className = 'feedback incorrect';
-                if (!hasEnoughWords) {
-                    feedback.innerHTML = 'Försök skriva lite mer - minst 5 ord. Förklara varför syre behövs.';
-                } else if (!hasEnergi) {
-                    feedback.innerHTML = 'Bra start! Försök använda ordet "energi" i ditt svar. Vad är det syre behövs till?';
-                } else {
-                    feedback.innerHTML = 'Du är på rätt spår! Försök förklara vad som händer i cellerna.';
-                }
+                // Försök igen
+                document.getElementById('answer').value = '';
+                document.getElementById('answer').disabled = false;
+                document.getElementById('checkBtn').style.display = 'inline-block';
+                document.getElementById('modelAnswer').classList.remove('show');
+                document.getElementById('selfAssess').classList.remove('show');
             }
         }
 

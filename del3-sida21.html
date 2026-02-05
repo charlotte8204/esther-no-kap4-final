@@ -174,6 +174,20 @@
         .already-completed { background: #d4edda; border: 2px solid #81c784; border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: center; }
         .already-completed h4 { color: #155724; margin-bottom: 10px; }
         .already-completed .redo-btn { background: transparent; border: 2px solid #81c784; padding: 8px 20px; border-radius: 20px; color: #155724; cursor: pointer; margin-top: 15px; font-size: 14px; }
+        /* === SJÄLVBEDÖMNING === */
+        .model-answer { background: #e8f5e9; border-left: 4px solid #81c784; padding: 15px 20px; border-radius: 0 12px 12px 0; margin-top: 15px; display: none; }
+        .model-answer.show { display: block; }
+        .model-answer-label { font-weight: bold; color: #155724; margin-bottom: 8px; }
+        .self-assess { margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 10px; display: none; }
+        .self-assess.show { display: block; }
+        .self-assess p { margin-bottom: 10px; font-weight: bold; }
+        .self-assess-btns { display: flex; gap: 10px; }
+        .self-assess-btn { padding: 10px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; border: 2px solid; }
+        .self-assess-btn.yes { background: #d4edda; border-color: #81c784; color: #155724; }
+        .self-assess-btn.no { background: #fff3cd; border-color: #f39c12; color: #856404; }
+        .self-assess-btn:hover { opacity: 0.8; }
+        .validation-warning { background: #fff3cd; color: #856404; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; display: none; }
+        .validation-warning.show { display: block; }
     </style>
 </head>
 <body>
@@ -294,9 +308,22 @@
                         </div>
                     </div>
 
-                    <button class="check-btn" onclick="checkAnswer()">Kolla svaret</button>
+                    <button class="check-btn" id="checkBtn" onclick="checkAnswer()">Kolla svaret</button>
 
-                    <div class="feedback" id="feedback"></div>
+                    <div class="validation-warning" id="validationWarning"></div>
+
+                    <div class="model-answer" id="modelAnswer" data-answer="Om bensinpriset dubblades skulle det påverka samhället på flera sätt. För det första skulle det bli dyrare att köra bil, så folk kanske skulle åka mer kollektivt eller cykla. För det andra skulle varor i affären bli dyrare eftersom lastbilarna som transporterar varorna också måste betala mer för drivmedel. Kanske skulle fler börja använda elbilar eller andra alternativ till bensinbilar.">
+                        <p class="model-answer-label">Bra jobbat! Jämför med facit:</p>
+                        <p id="modelAnswerText"></p>
+                    </div>
+
+                    <div class="self-assess" id="selfAssess">
+                        <p>Fick du med det viktiga?</p>
+                        <div class="self-assess-btns">
+                            <button class="self-assess-btn yes" onclick="selfAssessAnswer(true)">Ja</button>
+                            <button class="self-assess-btn no" onclick="selfAssessAnswer(false)">Nej, jag försöker igen</button>
+                        </div>
+                    </div>
 
                     <div class="success-message" id="success">
                         <h3>Starkt resonemang!</h3>
@@ -381,41 +408,69 @@
 
         function checkAnswer() {
             pageData.attempts++;
-            const answer = document.getElementById('answer').value.toLowerCase();
-            const feedback = document.getElementById('feedback');
+            const answer = document.getElementById('answer').value.trim();
+            const warning = document.getElementById('validationWarning');
 
             // Spara givet svar
             pageData.answersGiven.push({ answer, time: Date.now() - pageData.startTime });
 
-            // Check for reasoning elements
-            const hasExamples = (answer.includes('bil') || answer.includes('transport') || answer.includes('köra')) &&
-                               (answer.includes('dyr') || answer.includes('pris') || answer.includes('kost'));
-            const hasTwoIdeas = answer.split('.').filter(s => s.trim().length > 10).length >= 2;
-            const hasEnoughWords = answer.split(/\s+/).length >= 15;
+            // Räkna ord
+            const wordCount = answer.split(/\s+/).filter(w => w.length > 0).length;
 
-            if (hasExamples && hasTwoIdeas && hasEnoughWords) {
+            // Kolla att något är skrivet
+            if (wordCount === 0) {
+                warning.textContent = 'Skriv ditt svar först.';
+                warning.classList.add('show');
+                return;
+            }
+
+            // Frågetyp: resonemang - kräv minst 15 ord
+            if (wordCount < 15) {
+                warning.textContent = 'Försök utveckla ditt svar lite mer (minst 15 ord). Du har skrivit ' + wordCount + ' ord.';
+                warning.classList.add('show');
+                return;
+            }
+
+            // Visa facit och självbedömning
+            warning.classList.remove('show');
+            document.getElementById('checkBtn').style.display = 'none';
+            document.getElementById('answer').disabled = true;
+
+            const modelAnswerDiv = document.getElementById('modelAnswer');
+            const modelAnswerText = modelAnswerDiv.getAttribute('data-answer');
+            document.getElementById('modelAnswerText').textContent = modelAnswerText;
+            modelAnswerDiv.classList.add('show');
+
+            document.getElementById('selfAssess').classList.add('show');
+        }
+
+        function selfAssessAnswer(gotItRight) {
+            const answer = document.getElementById('answer').value.trim();
+
+            if (gotItRight) {
+                // Godkänt - ge poäng (utmaningsfråga)
                 let points = pageData.hintsUsed > 0 ? 10 : 20;
                 pageData.pointsEarned = points;
-                feedback.className = 'feedback correct';
-                feedback.innerHTML = '<strong>Bra resonemang!</strong> Du har tänkt på hur högre bensinpriser påverkar flera delar av samhället. Transport påverkar verkligen priset på nästan allt!';
+
+                document.getElementById('selfAssess').innerHTML = '<p style="color: #155724;">Bra! Ditt svar är sparat.</p>';
                 document.getElementById('success').classList.add('show');
                 document.querySelector('.points-earned').textContent = '+' + points + ' poäng';
+
                 const currentPoints = parseInt(localStorage.getItem('esther-no-kap4-points') || '0');
                 localStorage.setItem('esther-no-kap4-points', currentPoints + points);
                 document.getElementById('totalPoints').textContent = currentPoints + points;
                 document.getElementById('nextBtn').classList.remove('locked');
+
                 localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, answer);
                 markCompleted();
                 savePageStats();
             } else {
-                feedback.className = 'feedback incorrect';
-                if (!hasEnoughWords) {
-                    feedback.innerHTML = 'Utveckla ditt svar lite mer! Ge minst två konkreta exempel.';
-                } else if (!hasExamples) {
-                    feedback.innerHTML = 'Försök ge konkreta exempel på vad som påverkas. Tänk på bilar, transporter, priser...';
-                } else {
-                    feedback.innerHTML = 'Bra start! Försök ge två tydliga exempel och förklara sambandet.';
-                }
+                // Försök igen
+                document.getElementById('answer').value = '';
+                document.getElementById('answer').disabled = false;
+                document.getElementById('checkBtn').style.display = 'inline-block';
+                document.getElementById('modelAnswer').classList.remove('show');
+                document.getElementById('selfAssess').classList.remove('show');
             }
         }
 

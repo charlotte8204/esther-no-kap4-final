@@ -172,6 +172,20 @@
         .already-completed { background: #d4edda; border: 2px solid #81c784; border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: center; }
         .already-completed h4 { color: #155724; margin-bottom: 10px; }
         .already-completed .redo-btn { background: transparent; border: 2px solid #81c784; padding: 8px 20px; border-radius: 20px; color: #155724; cursor: pointer; margin-top: 15px; font-size: 14px; }
+        /* === SJÄLVBEDÖMNING === */
+        .model-answer { background: #e8f5e9; border-left: 4px solid #81c784; padding: 15px 20px; border-radius: 0 12px 12px 0; margin-top: 15px; display: none; }
+        .model-answer.show { display: block; }
+        .model-answer-label { font-weight: bold; color: #155724; margin-bottom: 8px; }
+        .self-assess { margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 10px; display: none; }
+        .self-assess.show { display: block; }
+        .self-assess p { margin-bottom: 10px; font-weight: bold; }
+        .self-assess-btns { display: flex; gap: 10px; }
+        .self-assess-btn { padding: 10px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; border: 2px solid; }
+        .self-assess-btn.yes { background: #d4edda; border-color: #81c784; color: #155724; }
+        .self-assess-btn.no { background: #fff3cd; border-color: #f39c12; color: #856404; }
+        .self-assess-btn:hover { opacity: 0.8; }
+        .validation-warning { background: #fff3cd; color: #856404; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; display: none; }
+        .validation-warning.show { display: block; }
     </style>
 </head>
 <body>
@@ -279,9 +293,22 @@
                         </div>
                     </div>
 
-                    <button class="check-btn" onclick="checkAnswer()">Kolla svaret</button>
+                    <button class="check-btn" id="checkBtn" onclick="checkAnswer()">Kolla svaret</button>
 
-                    <div class="feedback" id="feedback"></div>
+                    <div class="validation-warning" id="validationWarning"></div>
+
+                    <div class="model-answer" id="modelAnswer" data-answer="Det blir obalans när vi eldar fossila bränslen eftersom kolet i dem har varit gömt i marken i miljontals år. När vi släpper ut det kommer plötsligt gammalt kol tillbaka till atmosfären som koldioxid, och växterna hinner inte ta upp all denna extra koldioxid. Ved innehåller däremot kol som nyligen var i luften - det togs upp av trädet genom fotosyntes, så det blir ingen ökning av den totala mängden koldioxid.">
+                        <p class="model-answer-label">Bra jobbat! Jämför med facit:</p>
+                        <p id="modelAnswerText"></p>
+                    </div>
+
+                    <div class="self-assess" id="selfAssess">
+                        <p>Fick du med det viktiga?</p>
+                        <div class="self-assess-btns">
+                            <button class="self-assess-btn yes" onclick="selfAssessAnswer(true)">Ja</button>
+                            <button class="self-assess-btn no" onclick="selfAssessAnswer(false)">Nej, jag försöker igen</button>
+                        </div>
+                    </div>
 
                     <div class="success-message" id="success">
                         <h3>Starkt resonemang!</h3>
@@ -367,40 +394,69 @@
 
         function checkAnswer() {
             pageData.attempts++;
-            const answer = document.getElementById('answer').value.toLowerCase();
-            const feedback = document.getElementById('feedback');
+            const answer = document.getElementById('answer').value.trim();
+            const warning = document.getElementById('validationWarning');
 
             // Spara givet svar
             pageData.answersGiven.push({ answer, time: Date.now() - pageData.startTime });
 
-            const hasTid = answer.includes('miljoner') || answer.includes('lång tid') || answer.includes('länge') || answer.includes('göm');
-            const hasVäxter = answer.includes('växt') || answer.includes('hinn') || answer.includes('fotosyntes');
-            const hasObalans = answer.includes('obalans') || answer.includes('mer') || answer.includes('extra') || answer.includes('för mycket');
-            const hasEnoughWords = answer.split(/\s+/).length >= 10;
+            // Räkna ord
+            const wordCount = answer.split(/\s+/).filter(w => w.length > 0).length;
 
-            if (hasEnoughWords && ((hasTid && hasVäxter) || (hasTid && hasObalans) || (hasVäxter && hasObalans))) {
-                let points = 20;
-                if (pageData.hintsUsed > 0) points = 10;
+            // Kolla att något är skrivet
+            if (wordCount === 0) {
+                warning.textContent = 'Skriv ditt svar först.';
+                warning.classList.add('show');
+                return;
+            }
+
+            // Frågetyp: resonemang - kräv minst 15 ord
+            if (wordCount < 15) {
+                warning.textContent = 'Försök utveckla ditt svar lite mer (minst 15 ord). Du har skrivit ' + wordCount + ' ord.';
+                warning.classList.add('show');
+                return;
+            }
+
+            // Visa facit och självbedömning
+            warning.classList.remove('show');
+            document.getElementById('checkBtn').style.display = 'none';
+            document.getElementById('answer').disabled = true;
+
+            const modelAnswerDiv = document.getElementById('modelAnswer');
+            const modelAnswerText = modelAnswerDiv.getAttribute('data-answer');
+            document.getElementById('modelAnswerText').textContent = modelAnswerText;
+            modelAnswerDiv.classList.add('show');
+
+            document.getElementById('selfAssess').classList.add('show');
+        }
+
+        function selfAssessAnswer(gotItRight) {
+            const answer = document.getElementById('answer').value.trim();
+
+            if (gotItRight) {
+                // Godkänt - ge poäng (utmaningsfråga)
+                let points = pageData.hintsUsed > 0 ? 10 : 20;
                 pageData.pointsEarned = points;
 
-                feedback.className = 'feedback correct';
-                feedback.innerHTML = '<strong>Utmärkt resonemang!</strong> Fossila bränslen innehåller kol som varit borta från kretsloppet i miljoner år. När vi eldar det tillför vi "gammalt" kol som växterna inte hinner ta upp - det blir obalans. Ved däremot innehåller kol som nyligen var i luften, så det blir ingen extra belastning.';
+                document.getElementById('selfAssess').innerHTML = '<p style="color: #155724;">Bra! Ditt svar är sparat.</p>';
                 document.getElementById('success').classList.add('show');
                 document.querySelector('.points-earned').textContent = '+' + points + ' poäng';
+
                 const currentPoints = parseInt(localStorage.getItem('esther-no-kap4-points') || '0');
                 localStorage.setItem('esther-no-kap4-points', currentPoints + points);
                 document.getElementById('totalPoints').textContent = currentPoints + points;
                 document.getElementById('nextBtn').classList.remove('locked');
+
                 localStorage.setItem('esther-no-kap4-answer-' + pageData.pageId, answer);
                 markCompleted();
                 savePageStats();
             } else {
-                feedback.className = 'feedback incorrect';
-                if (!hasEnoughWords) {
-                    feedback.innerHTML = 'Bra start! Försök utveckla ditt svar lite mer - förklara skillnaden mellan ved och fossila bränslen.';
-                } else {
-                    feedback.innerHTML = 'Du är på rätt spår. Tänk på: Var har kolet i fossila bränslen varit? Hinner växterna ta upp all koldioxid?';
-                }
+                // Försök igen
+                document.getElementById('answer').value = '';
+                document.getElementById('answer').disabled = false;
+                document.getElementById('checkBtn').style.display = 'inline-block';
+                document.getElementById('modelAnswer').classList.remove('show');
+                document.getElementById('selfAssess').classList.remove('show');
             }
         }
 
