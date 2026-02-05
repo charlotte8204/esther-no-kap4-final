@@ -45,6 +45,21 @@
         .reveal-btn { background: #74b9ff; border: none; padding: 8px 20px; border-radius: 15px; color: white; cursor: pointer; font-size: 14px; }
         .quiz-answer { display: none; background: #d4edda; padding: 10px; border-radius: 8px; margin-top: 10px; color: #155724; }
         .quiz-answer.show { display: block; }
+
+        /* === NY: Striktare svarskontroll === */
+        .quiz-validation-warning { background: #fff3cd; color: #856404; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; }
+        .quiz-self-assess { margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 10px; }
+        .quiz-self-assess p { margin-bottom: 10px; font-weight: bold; }
+        .quiz-self-assess-btns { display: flex; gap: 10px; }
+        .quiz-self-assess-btn { padding: 10px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; border: 2px solid; }
+        .quiz-self-assess-btn.yes { background: #d4edda; border-color: #81c784; color: #155724; }
+        .quiz-self-assess-btn.no { background: #fff3cd; border-color: #f39c12; color: #856404; }
+        .quiz-self-assess-btn:hover { opacity: 0.8; }
+        .quiz-saved-indicator { background: #e8f4fd; border: 2px solid #74b9ff; border-radius: 10px; padding: 15px; margin-bottom: 15px; }
+        .quiz-saved-indicator p { margin-bottom: 8px; color: #0984e3; font-weight: bold; }
+        .quiz-saved-answer { background: white; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-style: italic; }
+        .quiz-redo-btn { background: transparent; border: 2px solid #74b9ff; padding: 8px 15px; border-radius: 15px; color: #0984e3; cursor: pointer; font-size: 13px; }
+        .quiz-redo-btn:hover { background: #74b9ff; color: white; }
         .quick-quiz-section { background: linear-gradient(135deg, #a29bfe, #6c5ce7); border-radius: 16px; padding: 25px; margin: 25px 0; color: white; }
         .start-quiz-btn { background: white; color: #6c5ce7; border: none; padding: 15px 35px; border-radius: 25px; font-size: 18px; cursor: pointer; font-weight: bold; }
         .quick-quiz-content { display: none; margin-top: 20px; }
@@ -190,18 +205,42 @@
 
                 <div class="self-quiz">
                     <h3>Förhör dig själv</h3>
-                    <p class="self-quiz-note">Försök svara utan att scrolla upp!</p>
-                    <div class="quiz-item">
+                    <p class="self-quiz-note">Försök svara utan att scrolla upp! Skriv ett fullständigt svar (minst 10 ord, börja med stor bokstav och avsluta med punkt).</p>
+
+                    <div class="quiz-item" id="selfquiz-del4-q1">
                         <p class="quiz-question-text">Nämn tre typer av biobränslen.</p>
-                        <input type="text" class="quiz-input" placeholder="Skriv ditt svar...">
-                        <button class="reveal-btn" onclick="revealAnswer(this)">Visa svar</button>
-                        <div class="quiz-answer">Etanol (från vete/majs), biogas (från sopor), pellets (från trä).</div>
+                        <div class="quiz-saved-indicator" style="display: none;"></div>
+                        <div class="quiz-input-area">
+                            <input type="text" class="quiz-input" placeholder="Skriv ditt svar...">
+                            <button class="reveal-btn" onclick="checkSelfQuizAnswer('selfquiz-del4-q1')">Jämför med facit</button>
+                            <div class="quiz-validation-warning" style="display: none;"></div>
+                        </div>
+                        <div class="quiz-answer" data-answer="Etanol (från vete/majs), biogas (från sopor), pellets (från trä)."></div>
+                        <div class="quiz-self-assess" style="display: none;">
+                            <p>Fick du med det viktiga?</p>
+                            <div class="quiz-self-assess-btns">
+                                <button class="quiz-self-assess-btn yes" onclick="selfAssess('selfquiz-del4-q1', true)">Ja</button>
+                                <button class="quiz-self-assess-btn no" onclick="selfAssess('selfquiz-del4-q1', false)">Nej, jag försöker igen</button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="quiz-item">
+
+                    <div class="quiz-item" id="selfquiz-del4-q2">
                         <p class="quiz-question-text">Vad släpper bränsleceller ut?</p>
-                        <input type="text" class="quiz-input" placeholder="Skriv ditt svar...">
-                        <button class="reveal-btn" onclick="revealAnswer(this)">Visa svar</button>
-                        <div class="quiz-answer">Endast vatten! Ingen koldioxid alls.</div>
+                        <div class="quiz-saved-indicator" style="display: none;"></div>
+                        <div class="quiz-input-area">
+                            <input type="text" class="quiz-input" placeholder="Skriv ditt svar...">
+                            <button class="reveal-btn" onclick="checkSelfQuizAnswer('selfquiz-del4-q2')">Jämför med facit</button>
+                            <div class="quiz-validation-warning" style="display: none;"></div>
+                        </div>
+                        <div class="quiz-answer" data-answer="Endast vatten! Ingen koldioxid alls."></div>
+                        <div class="quiz-self-assess" style="display: none;">
+                            <p>Fick du med det viktiga?</p>
+                            <div class="quiz-self-assess-btns">
+                                <button class="quiz-self-assess-btn yes" onclick="selfAssess('selfquiz-del4-q2', true)">Ja</button>
+                                <button class="quiz-self-assess-btn no" onclick="selfAssess('selfquiz-del4-q2', false)">Nej, jag försöker igen</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -315,9 +354,97 @@
             localStorage.setItem('esther-no-kap4-del4-paper', 'done');
         }
 
-        function revealAnswer(btn) {
-            btn.nextElementSibling.classList.add('show');
-            btn.style.display = 'none';
+        // === NY SVARSKONTROLL FÖR FÖRHÖR DIG SJÄLV ===
+        function checkSelfQuizAnswer(quizId) {
+            const quizItem = document.getElementById(quizId);
+            const input = quizItem.querySelector('.quiz-input');
+            const answer = input.value.trim();
+            const warning = quizItem.querySelector('.quiz-validation-warning');
+            const answerDiv = quizItem.querySelector('.quiz-answer');
+            const selfAssessDiv = quizItem.querySelector('.quiz-self-assess');
+            const revealBtn = quizItem.querySelector('.reveal-btn');
+
+            const wordCount = answer.split(/\s+/).filter(w => w.length > 0).length;
+            const startsWithCapital = /^[A-ZÅÄÖ]/.test(answer);
+            const endsWithPeriod = /[.!]$/.test(answer);
+
+            if (wordCount < 10) {
+                warning.textContent = 'Skriv ett längre svar (minst 10 ord). Du har skrivit ' + wordCount + ' ord.';
+                warning.style.display = 'block';
+                return;
+            }
+
+            if (!startsWithCapital || !endsWithPeriod) {
+                warning.textContent = 'Skriv en hel mening som börjar med stor bokstav och slutar med punkt.';
+                warning.style.display = 'block';
+                return;
+            }
+
+            warning.style.display = 'none';
+            revealBtn.style.display = 'none';
+            input.disabled = true;
+
+            const correctAnswer = answerDiv.getAttribute('data-answer');
+            answerDiv.innerHTML = '<p style="margin-bottom: 8px;"><strong>Tack för ditt svar! Jämför med facit:</strong></p>' + correctAnswer;
+            answerDiv.classList.add('show');
+            selfAssessDiv.style.display = 'block';
+        }
+
+        function selfAssess(quizId, gotItRight) {
+            const quizItem = document.getElementById(quizId);
+            const input = quizItem.querySelector('.quiz-input');
+            const selfAssessDiv = quizItem.querySelector('.quiz-self-assess');
+            const answerDiv = quizItem.querySelector('.quiz-answer');
+
+            if (gotItRight) {
+                const savedAnswers = JSON.parse(localStorage.getItem('esther-no-kap4-selfquiz') || '{}');
+                savedAnswers[quizId] = { answer: input.value, approved: true, timestamp: new Date().toISOString() };
+                localStorage.setItem('esther-no-kap4-selfquiz', JSON.stringify(savedAnswers));
+                selfAssessDiv.innerHTML = '<p style="color: #155724;">Bra! Ditt svar är sparat.</p>';
+            } else {
+                input.value = '';
+                input.disabled = false;
+                quizItem.querySelector('.reveal-btn').style.display = 'inline-block';
+                answerDiv.classList.remove('show');
+                selfAssessDiv.style.display = 'none';
+            }
+        }
+
+        function loadSavedSelfQuizAnswers() {
+            const savedAnswers = JSON.parse(localStorage.getItem('esther-no-kap4-selfquiz') || '{}');
+            document.querySelectorAll('.quiz-item[id^="selfquiz-"]').forEach(quizItem => {
+                const quizId = quizItem.id;
+                const saved = savedAnswers[quizId];
+                if (saved && saved.approved) {
+                    const indicator = quizItem.querySelector('.quiz-saved-indicator');
+                    const inputArea = quizItem.querySelector('.quiz-input-area');
+                    const selfAssessDiv = quizItem.querySelector('.quiz-self-assess');
+                    indicator.innerHTML = '<p>Du har redan svarat på denna fråga:</p><div class="quiz-saved-answer">"' + saved.answer + '"</div><button class="quiz-redo-btn" onclick="redoSelfQuiz(\'' + quizId + '\')">Svara igen</button>';
+                    indicator.style.display = 'block';
+                    inputArea.style.display = 'none';
+                    selfAssessDiv.style.display = 'none';
+                }
+            });
+        }
+
+        function redoSelfQuiz(quizId) {
+            const quizItem = document.getElementById(quizId);
+            const indicator = quizItem.querySelector('.quiz-saved-indicator');
+            const inputArea = quizItem.querySelector('.quiz-input-area');
+            const input = quizItem.querySelector('.quiz-input');
+            const answerDiv = quizItem.querySelector('.quiz-answer');
+            const selfAssessDiv = quizItem.querySelector('.quiz-self-assess');
+            indicator.style.display = 'none';
+            inputArea.style.display = 'block';
+            input.value = '';
+            input.disabled = false;
+            quizItem.querySelector('.reveal-btn').style.display = 'inline-block';
+            answerDiv.classList.remove('show');
+            selfAssessDiv.style.display = 'none';
+            selfAssessDiv.innerHTML = '<p>Fick du med det viktiga?</p><div class="quiz-self-assess-btns"><button class="quiz-self-assess-btn yes" onclick="selfAssess(\'' + quizId + '\', true)">Ja</button><button class="quiz-self-assess-btn no" onclick="selfAssess(\'' + quizId + '\', false)">Nej, jag försöker igen</button></div>';
+            const savedAnswers = JSON.parse(localStorage.getItem('esther-no-kap4-selfquiz') || '{}');
+            delete savedAnswers[quizId];
+            localStorage.setItem('esther-no-kap4-selfquiz', JSON.stringify(savedAnswers));
         }
 
         const quizQuestions = [
@@ -388,6 +515,7 @@
             }
         }
         loadSavedState();
+        loadSavedSelfQuizAnswers();
 
         function markCompleted() {
             savePageStats();
